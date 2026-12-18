@@ -81,7 +81,7 @@ const MON=["Jan","Feb","Mar","Apr","Maj","Jun","Jul","Avg","Sep","Okt","Nov","De
 const CATS=[["kirija","Kirija"],["struja","Struja"],["info","Informatika"]];
 const CN=Object.fromEntries(CATS);
 const NOW=new Date();
-const START=2027;
+const START=2026;
 let db=null,data={},year=Math.max(START,NOW.getFullYear()),pending=null,loaded=false;
 const $=id=>document.getElementById(id);
 const today=()=>new Date(NOW-NOW.getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -161,7 +161,7 @@ $("grid").addEventListener("click",e=>{
 $("save").onclick=async()=>{
   const msg=$("msg");
   const a=$("fa").value,c=$("fc").value,m=+$("fm").value,y=+$("fy").value,date=$("fd").value||today(),amount=parseFloat($("fi").value)||0;
-  if(!y||y<START){msg.textContent="Unesite godinu (od 2027).";return;}
+  if(!y||y<START){msg.textContent="Unesite godinu (od 2026).";return;}
   try{
     const rec=await api("PUT",key(y,a,c,m),{amount,date});data[key(y,a,c,m)]=rec;renderOverview();renderRecent();
     msg.textContent="Sačuvano ✓";$("fi").value="";$("fd").value=today();
