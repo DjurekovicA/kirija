@@ -37,7 +37,9 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--b
 #msg{margin-top:10px;font-weight:600;min-height:1.4em}
 .det{margin-top:8px;padding:10px;border:1px dashed var(--bd);border-radius:10px;font-size:14px}
 .det button{margin-left:8px;border:1px solid var(--bad);color:var(--bad);background:transparent;border-radius:8px;padding:4px 10px;cursor:pointer}
-.li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--bd);font-size:14px}
+.sm{border:1px solid var(--bd);background:transparent;border-radius:8px;padding:4px 10px;cursor:pointer}
+.sm.del{color:var(--bad);border-color:var(--bad)}
+.li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--bd);font-size:14px}
 .mu{color:var(--mu)}
 [hidden]{display:none!important}
 </style>
@@ -136,9 +138,21 @@ function renderOverview(){
 }
 
 function renderRecent(){
-  const l=Object.values(data).sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,8);
-  $("recent").innerHTML=l.length?l.map(d=>`<div class="li"><span>Stan ${d.apt} · ${CN[d.cat]||""} · ${MON[d.month]} ${d.year}</span><span class="mu">${fmt(d.amount)} ${cur(d.cat)} · ${String(d.date).replace(/[<>&"]/g,"")}</span></div>`).join(""):`<span class="mu">Još nema unosa.</span>`;
+  const l=Object.values(data).sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,15);
+  $("recent").innerHTML=l.length?l.map(d=>{const k=key(d.year,d.apt,d.cat,d.month);return `<div class="li"><span>Stan ${d.apt} · ${CN[d.cat]||""} · ${MON[d.month]} ${d.year}</span><span class="mu">${fmt(d.amount)} ${cur(d.cat)} · ${String(d.date).replace(/[<>&"]/g,"")}</span><span><button class="sm" data-e="${k}">Izmeni</button> <button class="sm del" data-d="${k}">Obriši</button></span></div>`}).join(""):`<span class="mu">Još nema unosa.</span>`;
 }
+
+$("recent").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.e){
+    const d=data[b.dataset.e];if(!d)return;
+    $("fa").value=d.apt;$("fc").value=d.cat;setLabel();$("fm").value=d.month;$("fy").value=d.year;$("fi").value=d.amount;$("fd").value=d.date;
+    $("msg").textContent="Izmenite iznos ili datum i sačuvajte.";scrollTo(0,0);
+  } else if(b.dataset.d){
+    if(b.dataset.s!=="1"){b.dataset.s="1";b.textContent="Potvrdi brisanje";return;}
+    api("DELETE",b.dataset.d).then(()=>{delete data[b.dataset.d];renderOverview();renderRecent();}).catch(()=>{$("msg").textContent="Brisanje nije uspelo.";});
+  }
+});
 
 $("py").onclick=()=>{if(year<=START)return;year--;$("detail").innerHTML="";renderOverview()};
 $("ny").onclick=()=>{year++;$("detail").innerHTML="";renderOverview()};
