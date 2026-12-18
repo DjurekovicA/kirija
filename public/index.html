@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Kirije i računi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#6b7280;--bd:#e3e6ea;--pr:#2563eb;--ok:#16a34a;--okbg:#dcfce7;--bad:#dc2626;--badbg:#fee2e2;--fut:#9ca3af;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14171a;--card:#1d2125;--tx:#e8eaed;--mu:#9aa1a9;--bd:#2f353b;--pr:#60a5fa;--ok:#4ade80;--okbg:#14351f;--bad:#f87171;--badbg:#3d1a1a;--fut:#5b636b}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:12px}
+nav{display:flex;gap:8px;margin-bottom:12px}
+nav a{flex:1;text-align:center;padding:11px;border-radius:10px;background:var(--card);border:1px solid var(--bd);color:var(--tx);text-decoration:none;font-weight:600}
+nav a.on{background:var(--pr);border-color:var(--pr);color:#fff}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 8px;font-size:18px}
+.yr{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:12px;font-size:20px;font-weight:700}
+button,select,input{font:inherit;color:var(--tx)}
+.yr button,.btn{border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:8px 14px;cursor:pointer}
+.btn.pri{background:var(--pr);border-color:var(--pr);color:#fff;font-weight:600;width:100%;padding:12px}
+.alert{background:var(--badbg);border:1px solid var(--bad);border-radius:12px;padding:12px;margin-bottom:12px}
+.alert.good{background:var(--okbg);border-color:var(--ok)}
+.alert ul{margin:6px 0 0;padding-left:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:3px;width:100%;min-width:520px}
+th{font-size:12px;color:var(--mu);font-weight:600}
+td.l{font-size:14px;white-space:nowrap;padding-right:6px}
+td.t{font-size:12px;color:var(--mu);text-align:right;white-space:nowrap}
+.c{display:block;width:100%;min-width:30px;height:32px;border-radius:7px;border:0;text-align:center;line-height:32px;font-weight:700}
+button.c{cursor:pointer}
+.ok{background:var(--okbg);color:var(--ok)}.bad{background:var(--badbg);color:var(--bad)}.fut{color:var(--fut)}
+label{display:block;font-size:14px;color:var(--mu);margin:10px 0 4px}
+input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--bg)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#msg{margin-top:10px;font-weight:600;min-height:1.4em}
+.det{margin-top:8px;padding:10px;border:1px dashed var(--bd);border-radius:10px;font-size:14px}
+.det button{margin-left:8px;border:1px solid var(--bad);color:var(--bad);background:transparent;border-radius:8px;padding:4px 10px;cursor:pointer}
+.li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--bd);font-size:14px}
+.mu{color:var(--mu)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="#pregled" id="n1">Pregled</a><a href="#dodaj" id="n2">Dodaj uplatu</a></nav>
+
+<section id="pregled">
+  <div class="yr"><button id="py">‹</button><span id="yl"></span><button id="ny">›</button></div>
+  <div id="alert"></div>
+  <button class="btn" id="notif" style="margin-bottom:12px" hidden>Uključi obaveštenja</button>
+  <div id="grid"></div>
+  <div id="detail"></div>
+</section>
+
+<section id="dodaj" hidden>
+  <div class="card">
+    <h2>Nova uplata</h2>
+    <label>Stan</label>
+    <select id="fa"><option value="1">Stan 1</option><option value="2">Stan 2</option><option value="3">Stan 3</option><option value="4">Stan 4</option></select>
+    <label>Vrsta</label>
+    <select id="fc"><option value="kirija">Kirija</option><option value="struja">Struja</option><option value="info">Informatika</option></select>
+    <div class="row">
+      <div><label>Mesec</label><select id="fm"></select></div>
+      <div><label>Godina</label><input id="fy" type="number" min="2027" max="2100"></div>
+    </div>
+    <div class="row">
+      <div><label id="il">Iznos (€)</label><input id="fi" type="number" inputmode="decimal" min="0"></div>
+      <div><label>Datum plaćanja</label><input id="fd" type="date"></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn pri" id="save">Sačuvaj</button></div>
+    <div id="msg"></div>
+  </div>
+  <div class="card"><h2>Poslednji unosi</h2><div id="recent"></div></div>
+</section>
+</main>
+
+<script>
+const MON=["Jan","Feb","Mar","Apr","Maj","Jun","Jul","Avg","Sep","Okt","Nov","Dec"];
+const CATS=[["kirija","Kirija"],["struja","Struja"],["info","Informatika"]];
+const CN=Object.fromEntries(CATS);
+const NOW=new Date();
+const START=2027;
+let db=null,data={},year=Math.max(START,NOW.getFullYear()),pending=null,loaded=false;
+const $=id=>document.getElementById(id);
+const today=()=>new Date(NOW-NOW.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const key=(y,a,c,m)=>y+"-"+a+"-"+c+"-"+m;
+const due=(y,m)=>y<NOW.getFullYear()||(y===NOW.getFullYear()&&m<=NOW.getMonth());
+const fmt=n=>Number(n||0).toLocaleString("sr-RS");
+const cur=c=>c==="kirija"?"€":"RSD";
+
+$("fm").innerHTML=MON.map((m,i)=>`<option value="${i}">${m}</option>`).join("");
+function resetForm(){$("fm").value=NOW.getFullYear()<START?0:NOW.getMonth();$("fy").value=Math.max(START,NOW.getFullYear());$("fd").value=today();$("fi").value="";}
+function setLabel(){$("il").textContent="Iznos ("+cur($("fc").value)+")";}
+$("fc").onchange=setLabel;
+resetForm();
+
+function show(){
+  const v=location.hash==="#dodaj"?"dodaj":"pregled";
+  $("pregled").hidden=v!=="pregled";$("dodaj").hidden=v!=="dodaj";
+  $("n1").className=v==="pregled"?"on":"";$("n2").className=v==="dodaj"?"on":"";
+  if(v==="dodaj"&&pending){const p=pending;pending=null;$("fa").value=p.a;$("fc").value=p.c;setLabel();$("fm").value=p.m;$("fy").value=p.y;}
+}
+addEventListener("hashchange",show);show();
+
+function unpaidNow(){
+  const y=NOW.getFullYear(),out=[];
+  if(y<START)return out;
+  for(let a=1;a<=4;a++)for(const[c]of CATS){
+    const ms=[];for(let m=0;m<12;m++)if(due(y,m)&&!data[key(y,a,c,m)])ms.push(MON[m]);
+    if(ms.length)out.push({a,c,ms});
+  }
+  return out;
+}
+
+function renderOverview(){
+  $("yl").textContent=year;
+  let h="";
+  for(let a=1;a<=4;a++){
+    h+=`<div class="card"><h2>Stan ${a}</h2><div class="scroll"><table><tr><th></th>${MON.map(m=>`<th>${m}</th>`).join("")}<th>Ukupno</th></tr>`;
+    for(const[c,name]of CATS){
+      let tot=0;
+      h+=`<tr><td class="l">${name}</td>`;
+      for(let m=0;m<12;m++){
+        const d=data[key(year,a,c,m)];
+        if(d){tot+=Number(d.amount)||0;h+=`<td><button class="c ok" data-k="${key(year,a,c,m)}">✓</button></td>`;}
+        else if(due(year,m))h+=`<td><button class="c bad" data-a="${a}" data-c="${c}" data-m="${m}">!</button></td>`;
+        else h+=`<td><span class="c fut">·</span></td>`;
+      }
+      h+=`<td class="t">${fmt(tot)} ${cur(c)}</td></tr>`;
+    }
+    h+=`</table></div></div>`;
+  }
+  $("grid").innerHTML=h;
+}
+
+function renderRecent(){
+  const l=Object.values(data).sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,8);
+  $("recent").innerHTML=l.length?l.map(d=>`<div class="li"><span>Stan ${d.apt} · ${CN[d.cat]||""} · ${MON[d.month]} ${d.year}</span><span class="mu">${fmt(d.amount)} ${cur(d.cat)} · ${String(d.date).replace(/[<>&"]/g,"")}</span></div>`).join(""):`<span class="mu">Još nema unosa.</span>`;
+}
+
+$("py").onclick=()=>{if(year<=START)return;year--;$("detail").innerHTML="";renderOverview()};
+$("ny").onclick=()=>{year++;$("detail").innerHTML="";renderOverview()};
+
+$("grid").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.k){
+    const d=data[b.dataset.k];if(!d)return;
+    $("detail").innerHTML=`<div class="det">Stan ${d.apt} · ${CN[d.cat]} · ${MON[d.month]} ${d.year}: <b>${fmt(d.amount)} ${cur(d.cat)}</b>, plaćeno ${String(d.date).replace(/[<>&"]/g,"")}<button id="del">Obriši</button></div>`;
+    $("del").onclick=function(){
+      if(this.dataset.s!=="1"){this.dataset.s="1";this.textContent="Potvrdi brisanje";return;}
+      api("DELETE",b.dataset.k).then(()=>{delete data[b.dataset.k];$("detail").innerHTML="";renderOverview();renderRecent()}).catch(()=>{$("detail").textContent="Brisanje nije uspelo."});
+    };
+  } else if(b.dataset.a){
+    pending={a:b.dataset.a,c:b.dataset.c,m:b.dataset.m,y:year};
+    $("fd").value=today();$("fi").value="";location.hash="#dodaj";
+  }
+});
+
+$("save").onclick=async()=>{
+  const msg=$("msg");
+  const a=$("fa").value,c=$("fc").value,m=+$("fm").value,y=+$("fy").value,date=$("fd").value||today(),amount=parseFloat($("fi").value)||0;
+  if(!y||y<START){msg.textContent="Unesite godinu (od 2027).";return;}
+  try{
+    const rec=await api("PUT",key(y,a,c,m),{amount,date});data[key(y,a,c,m)]=rec;renderOverview();renderRecent();
+    msg.textContent="Sačuvano ✓";$("fi").value="";$("fd").value=today();
+    setTimeout(()=>{msg.textContent=""},2500);
+  }catch(e){msg.textContent="Greška pri čuvanju. Pokušajte ponovo.";}
+};
+
+function notify(){
+  try{
+    if(!("Notification"in window)||Notification.permission!=="granted")return;
+    const u=unpaidNow();if(!u.length)return;
+    if(localStorage.getItem("kr_n")===today())return;
+    localStorage.setItem("kr_n",today());
+    new Notification("Neplaćeni računi",{body:"Neplaćeno: "+u.reduce((s,x)=>s+x.ms.length,0)+" stavki"});
+  }catch(e){}
+}
+try{if("Notification"in window&&Notification.permission==="default")$("notif").hidden=false;}catch(e){}
+$("notif").onclick=async()=>{try{await Notification.requestPermission();$("notif").hidden=true;notify();}catch(e){}};
+
+renderOverview();renderRecent();
+async function api(method,k,body){
+  const r=await fetch("/api/payments"+(k?"/"+k:""),{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  if(!r.ok)throw new Error(r.status);
+  return r.json();
+}
+async function load(){
+  try{data=await api("GET");loaded=true;$("alert").innerHTML="";renderOverview();renderRecent();notify();}
+  catch(e){if(!loaded)$("alert").innerHTML='<div class="alert">Server nije dostupan.</div>';}
+}
+load();setInterval(load,30000);
+</script>
+</body>
+</html>
