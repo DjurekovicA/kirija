@@ -60,9 +60,9 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--b
   <div class="card">
     <h2>Nova uplata</h2>
     <label>Stan</label>
-    <select id="fa"><option value="1">Svetozara Miletića</option><option value="2">Vojvode Mišića</option><option value="3">Svetislava Kasapinovica 43</option><option value="4">Svetislava Kasapinovica 63</option></select>
+    <select id="fa"></select>
     <label>Vrsta</label>
-    <select id="fc"><option value="kirija">Kirija</option><option value="struja">Struja</option><option value="info">Informatika</option></select>
+    <select id="fc"></select>
     <div class="row">
       <div><label>Mesec</label><select id="fm"></select></div>
       <div><label>Godina</label><input id="fy" type="number" min="2026" max="2100"></div>
@@ -81,6 +81,7 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--b
 <script>
 const MON=["Jan","Feb","Mar","Apr","Maj","Jun","Jul","Avg","Sep","Okt","Nov","Dec"];
 const CATS=[["kirija","Kirija"],["struja","Struja"],["info","Informatika"]];
+const STAN={1:"Svetozara Miletića",2:"Vojvode Mišića",3:"Svetislava Kasapinovica 43",4:"Svetislava Kasapinovica 63"};
 const CN=Object.fromEntries(CATS);
 const NOW=new Date();
 const START=2026;
@@ -93,6 +94,8 @@ const fmt=n=>Number(n||0).toLocaleString("sr-RS");
 const cur=c=>c==="kirija"?"€":"RSD";
 
 $("fm").innerHTML=MON.map((m,i)=>`<option value="${i}">${m}</option>`).join("");
+$("fa").innerHTML=Object.entries(STAN).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+$("fc").innerHTML=CATS.map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
 function resetForm(){$("fm").value=NOW.getFullYear()<START?0:NOW.getMonth();$("fy").value=Math.max(START,NOW.getFullYear());$("fd").value=today();$("fi").value="";}
 function setLabel(){$("il").textContent="Iznos ("+cur($("fc").value)+")";}
 $("fc").onchange=setLabel;
@@ -120,7 +123,7 @@ function renderOverview(){
   $("yl").textContent=year;
   let h="";
   for(let a=1;a<=4;a++){
-    h+=`<div class="card"><h2>Stan ${a}</h2><div class="scroll"><table><tr><th></th>${MON.map(m=>`<th>${m}</th>`).join("")}<th>Ukupno</th></tr>`;
+    h+=`<div class="card"><h2>${STAN[a]}</h2><div class="scroll"><table><tr><th></th>${MON.map(m=>`<th>${m}</th>`).join("")}<th>Ukupno</th></tr>`;
     for(const[c,name]of CATS){
       let tot=0;
       h+=`<tr><td class="l">${name}</td>`;
@@ -139,7 +142,7 @@ function renderOverview(){
 
 function renderRecent(){
   const l=Object.values(data).sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,15);
-  $("recent").innerHTML=l.length?l.map(d=>{const k=key(d.year,d.apt,d.cat,d.month);return `<div class="li"><span>Stan ${d.apt} · ${CN[d.cat]||""} · ${MON[d.month]} ${d.year}</span><span class="mu">${fmt(d.amount)} ${cur(d.cat)} · ${String(d.date).replace(/[<>&"]/g,"")}</span><span><button class="sm" data-e="${k}">Izmeni</button> <button class="sm del" data-d="${k}">Obriši</button></span></div>`}).join(""):`<span class="mu">Još nema unosa.</span>`;
+  $("recent").innerHTML=l.length?l.map(d=>{const k=key(d.year,d.apt,d.cat,d.month);return `<div class="li"><span>${STAN[d.apt]} · ${CN[d.cat]||""} · ${MON[d.month]} ${d.year}</span><span class="mu">${fmt(d.amount)} ${cur(d.cat)} · ${String(d.date).replace(/[<>&"]/g,"")}</span><span><button class="sm" data-e="${k}">Izmeni</button> <button class="sm del" data-d="${k}">Obriši</button></span></div>`}).join(""):`<span class="mu">Još nema unosa.</span>`;
 }
 
 $("recent").addEventListener("click",e=>{
@@ -161,7 +164,7 @@ $("grid").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.k){
     const d=data[b.dataset.k];if(!d)return;
-    $("detail").innerHTML=`<div class="det">Stan ${d.apt} · ${CN[d.cat]} · ${MON[d.month]} ${d.year}: <b>${fmt(d.amount)} ${cur(d.cat)}</b>, plaćeno ${String(d.date).replace(/[<>&"]/g,"")}<button id="del">Obriši</button></div>`;
+    $("detail").innerHTML=`<div class="det">${STAN[d.apt]} · ${CN[d.cat]} · ${MON[d.month]} ${d.year}: <b>${fmt(d.amount)} ${cur(d.cat)}</b>, plaćeno ${String(d.date).replace(/[<>&"]/g,"")}<button id="del">Obriši</button></div>`;
     $("del").onclick=function(){
       if(this.dataset.s!=="1"){this.dataset.s="1";this.textContent="Potvrdi brisanje";return;}
       api("DELETE",b.dataset.k).then(()=>{delete data[b.dataset.k];$("detail").innerHTML="";renderOverview();renderRecent()}).catch(()=>{$("detail").textContent="Brisanje nije uspelo."});
