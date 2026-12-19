@@ -6,10 +6,32 @@ const PASSWORD = process.env.PASSWORD || "";
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, "data", "payments.json");
 
 fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+const BACKUP_DIR = path.join(path.dirname(DATA_FILE), "backups");
 let db = {};
-try { db = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")); } catch (e) {}
+try { db = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")); }
+catch (e) {
+  if (e.code !== "ENOENT") { // fajl postoji, ali se ne moze procitati: sacuvaj kopiju da se nista ne izgubi
+    const bad = DATA_FILE + ".corrupt-" + Date.now();
+    try { fs.copyFileSync(DATA_FILE, bad); } catch (e2) {}
+    console.log("GRESKA: baza se ne moze procitati, kopija sacuvana u " + bad);
+  }
+}
+
+// Jednom dnevno kopira bazu u folder backups (cuva poslednjih 30)
+function backup() {
+  try {
+    if (!fs.existsSync(DATA_FILE)) return;
+    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    const f = path.join(BACKUP_DIR, "payments-" + new Date().toISOString().slice(0, 10) + ".json");
+    if (!fs.existsSync(f)) {
+      fs.copyFileSync(DATA_FILE, f);
+      fs.readdirSync(BACKUP_DIR).sort().slice(0, -30).forEach(x => fs.unlinkSync(path.join(BACKUP_DIR, x)));
+    }
+  } catch (e) { console.log("Backup nije uspeo:", e.message); }
+}
 
 function save() {
+  backup();
   const tmp = DATA_FILE + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(db, null, 1));
   fs.renameSync(tmp, DATA_FILE);
@@ -67,5 +89,6 @@ http.createServer((req, res) => {
   send(res, 405, { error: "nije dozvoljeno" });
 }).listen(PORT, () => {
   console.log("Radi na http://localhost:" + PORT);
+  console.log("Baza: " + DATA_FILE + " (unosa: " + Object.keys(db).length + ")");
   if (!PASSWORD) console.log("UPOZORENJE: nije postavljena lozinka (PASSWORD). Ne izlazite na internet bez nje.");
 });
